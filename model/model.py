@@ -5,6 +5,8 @@ from database.dao import DAO
 class Model:
     def __init__(self):
         self.G = nx.Graph()
+        self.dizionario_stazioni = {}
+        self.lista_stazioni = []
 
     def build_graph(self, year: int):
         """
@@ -13,14 +15,35 @@ class Model:
         Quindi il grafo avrà solo i nodi che appartengono almeno ad una tratta, non tutti quelli disponibili.
         :param year: anno limite fino al quale selezionare le tratte da includere.
         """
-        # TODO
+        self.G.clear()
+        if len(self.dizionario_stazioni) !=0:
+            pass
+        else:
+            self.lista_stazioni = DAO.read_all_stations()
+
+            for s in self.lista_stazioni:
+                self.dizionario_stazioni[s.id] = s
+
+        tratte = DAO.read_all_tratte(year)
+        for t in tratte:
+            if t.id_stazione1 in self.dizionario_stazioni and t.id_stazione2 in self.dizionario_stazioni:
+                stazione1 = self.dizionario_stazioni[t.id_stazione1]
+                stazione2= self.dizionario_stazioni[t.id_stazione2]
+                self.G.add_edge(stazione1, stazione2)
+
+
+
+
+
+
+
 
     def get_nodes(self):
         """
         Restituisce la lista delle stazioni presenti nel grafo.
         :return: lista delle stazioni presenti nel grafo.
         """
-        # TODO
+        return sorted(self.G.nodes(), key= lambda s:s.nome)
 
     def get_num_neighbors(self, node):
         """
@@ -28,16 +51,14 @@ class Model:
         :param node: una stazione (cioè un nodo del grafo)
         :return: numero di vicini diretti del nodo indicato
         """
-        # TODO
-
+        return self.G.degree(node)
     def get_num_connected_components(self):
         """
         Restituisce il numero di componenti connesse del grafo.
         :return: numero di componenti connesse
         """
-        # TODO
+        return nx.number_connected_components(self.G)
 
-    def get_reachable(self, start):
         """
         Deve eseguire almeno 2 delle 3 tecniche indicate nella traccia:
         * Metodi NetworkX: `dfs_tree()`, `bfs_tree()`
@@ -53,5 +74,10 @@ class Model:
 
         return a
         """
-
-        # TODO
+    def get_num_connected_components(self):
+        return nx.number_connected_components(self.G)
+    def get_reachable_bfs_tree(self, start):
+        tree = nx.bfs_tree(self.G, start)
+        nodes = list(tree.nodes())
+        nodes.remove(start)
+        return nodes
